@@ -6,19 +6,7 @@
       "use": "@vercel/node"
     },
     {
-      "src": "index.html",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "js/*.js",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "config.js",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "data.json",
+      "src": "**/*",
       "use": "@vercel/static"
     }
   ],
@@ -28,23 +16,8 @@
       "dest": "/api/stats/$1"
     },
     {
-      "src": "/js/(.*)",
-      "dest": "/js/$1"
-    },
-    {
-      "src": "/config.js",
-      "dest": "/config.js"
-    },
-    {
-      "src": "/data.json",
-      "dest": "/data.json"
-    },
-    {
       "src": "/(.*)",
-      "dest": "/index.html"
+      "dest": "/$1"
     }
-  ],
-  "env": {
-    "NODE_ENV": "production"
-  }
+  ]
 }
