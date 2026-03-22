@@ -1,0 +1,30 @@
+{
+  "visitors": {
+    "total": 1247,
+    "unique": 892,
+    "today": 45,
+    "thisWeek": 312,
+    "thisMonth": 1247
+  },
+  "pages": {
+    "/": { "views": 1247, "avgTime": 145 },
+    "/about": { "views": 892, "avgTime": 98 },
+    "/skills": { "views": 756, "avgTime": 210 },
+    "/stats": { "views": 234, "avgTime": 67 },
+    "/contact": { "views": 445, "avgTime": 52 }
+  },
+  "referrers": {
+    "direct": 456,
+    "google": 389,
+    "github": 234,
+    "instagram": 123,
+    "other": 45
+  },
+  "devices": {
+    "desktop": 678,
+    "mobile": 445,
+    "tablet": 124
+  },
+  "lastUpdated": "2024-03-22T10:30:00Z",
+  "sessionData": []
+}

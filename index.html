@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="KEVIN CP - Portfolio 3D/4D Full Control">
+    <meta name="keywords" content="portfolio, 3d, web developer, kevin cp, threejs">
+    <meta name="author" content="KEVIN CP">
+    <meta name="theme-color" content="#00ffff">
+    
+    <title>KEVIN CP | Portfolio 3D</title>
+    
+    <!-- External Packages -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Config First -->
+    <script src="config.js"></script>
+    
+    <style>
+        /* ===== CSS VARIABLES ===== */
+        :root {
+            --primary: #00ffff;
+            --secondary: #ff0055;
+            --accent: #ffd93d;
+            --bg-dark: #050505;
+            --bg-card: rgba(20, 20, 30, 0.8);
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.1);
+            --border-hover: rgba(0, 255, 255, 0.5);
+            --text-main: #ffffff;
+            --text-muted: #8888aa;
+            --shadow-glow: 0 0 20px rgba(0, 255, 255, 0.3);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ===== RESET & BASE ===== */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+        
+        body {
+            background: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            overflow-x: hidden;
+            min-height: 100vh;        }
+        
+        body:not(.loaded) { opacity: 0; transition: opacity 0.5s ease; }
+        body.loaded { opacity: 1; }
+
+        h1, h2, h3, h4 { 
+            font-family: 'Orbitron', sans-serif; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        a { color: inherit; text-decoration: none; transition: var(--transition); }
+        button { font-family: inherit; cursor: pointer; border: none; background: none; }
+        img { max-width: 100%; display: block; }
+
+        /* ===== 3D BACKGROUND ===== */
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* ===== SCROLL ANIMATIONS ===== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .reveal-delay-1 { transition-delay: 0.1s; }
+        .reveal-delay-2 { transition-delay: 0.2s; }
+        .reveal-delay-3 { transition-delay: 0.3s; }
+
+        /* ===== SECTIONS ===== */
+        section {
+            min-height: 100vh;
+            padding: 80px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .section-header {
+            text-align: center;
+            margin-bottom: 50px;
+            max-width: 800px;
+        }
+        
+        .section-title {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, var(--text-main), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+        }
+        
+        .section-subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* ===== ABOUT SECTION ===== */
+        .about-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 50px;
+            max-width: 700px;
+            text-align: center;
+            position: relative;
+            box-shadow: var(--shadow-glow);
+        }
+        
+        .about-card::before,
+        .about-card::after {
+            content: '';
+            position: absolute;
+            width: 30px; height: 30px;
+            border: 2px solid var(--primary);
+            transition: var(--transition);
+        }
+        .about-card::before { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+        .about-card::after { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+        .about-card:hover::before,
+        .about-card:hover::after {
+            width: 100%; height: 100%;
+            border-color: var(--primary);
+            opacity: 0.3;
+        }
+        .avatar-wrapper {
+            position: relative;
+            width: 180px; height: 180px;
+            margin: 0 auto 25px;
+        }
+        
+        .avatar-img {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--primary);
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.4);
+            transition: var(--transition);
+        }
+        .avatar-wrapper:hover .avatar-img {
+            transform: scale(1.05);
+            box-shadow: 0 0 60px rgba(0, 255, 255, 0.6);
+        }
+        
+        .avatar-scan {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            animation: scan 2.5s ease-in-out infinite;
+            border-radius: 2px;
+        }
+        @keyframes scan {
+            0%, 100% { top: 0; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        .about-name {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+        
+        .about-role {
+            color: var(--primary);
+            font-weight: 500;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+        
+        .about-desc {
+            color: var(--text-muted);            line-height: 1.8;
+            margin-bottom: 30px;
+        }
+
+        /* ===== SKILLS SLIDER ===== */
+        .skills-wrapper {
+            width: 100%;
+            max-width: 1400px;
+            position: relative;
+        }
+
+        .skills-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            padding: 10px 5px;
+            min-height: 280px;
+        }
+        
+        @media (max-width: 1200px) { .skills-container { grid-template-columns: repeat(4, 1fr); } }
+        @media (max-width: 900px) { .skills-container { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 600px) { .skills-container { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 400px) { .skills-container { grid-template-columns: 1fr; } }
+
+        .skill-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .skill-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            opacity: 0;
+            transition: var(--transition);
+        }
+        
+        .skill-card:hover {
+            border-color: var(--border-hover);            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        .skill-card:hover::before { opacity: 1; }
+
+        .skill-card:not(.active) { display: none !important; }
+
+        .skill-icon {
+            width: 64px; height: 64px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            margin-bottom: 15px;
+            font-size: 2rem;
+            transition: var(--transition);
+        }
+        .skill-card:hover .skill-icon {
+            transform: scale(1.1) rotate(5deg);
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        .skill-info h3 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            color: var(--text-main);
+        }
+        
+        .skill-level {
+            display: inline-block;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+        }
+
+        .progress-wrapper {
+            width: 100%;
+        }
+        
+        .progress-bar {
+            width: 100%; height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            width: 0;            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 3px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 8px,
+                rgba(0, 0, 0, 0.2) 8px,
+                rgba(0, 0, 0, 0.2) 9px
+            );
+        }
+
+        /* Grid lines decoration */
+        .skill-grid-lines {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+            opacity: 0;
+            transition: var(--transition);
+        }
+        .skill-card:hover .skill-grid-lines { opacity: 1; }
+
+        /* Slider Controls */
+        .slider-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+            padding: 15px 25px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .slider-btn {            width: 45px; height: 45px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            color: var(--text-main);
+            font-size: 1.2rem;
+            transition: var(--transition);
+        }
+        
+        .slider-btn:hover:not(:disabled) {
+            background: var(--primary);
+            color: #000;
+            border-color: var(--primary);
+            transform: scale(1.1);
+        }
+        
+        .slider-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .slider-pagination {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            color: var(--text-main);
+        }
+        
+        .pagination-separator { color: var(--text-muted); }
+
+        /* ===== STATISTICS SECTION ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px;
+            width: 100%;
+            max-width: 1000px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 25px;
+            text-align: center;            transition: var(--transition);
+        }
+        .stat-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-3px);
+        }
+        
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+            line-height: 1;
+        }
+        
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stats-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            width: 100%;
+            max-width: 1000px;
+        }
+        
+        .detail-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 25px;
+        }
+        
+        .detail-title {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .detail-title i { color: var(--primary); }
+
+        .device-item, .referrer-item {
+            display: flex;            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .device-item:last-child, .referrer-item:last-child { border-bottom: none; }
+        
+        .device-info, .referrer-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .device-info i, .referrer-item i {
+            width: 30px;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+        
+        .device-bar {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin: 0 15px;
+            overflow: hidden;
+        }
+        .device-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+        
+        .device-percent, .referrer-count {
+            font-weight: 600;
+            color: var(--primary);
+            min-width: 45px;
+            text-align: right;
+        }
+
+        .stat-footer {
+            margin-top: 20px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .stat-footer strong { color: var(--primary); }
+
+        /* ===== CONTACT SECTION ===== */
+        .contact-grid {
+            display: grid;            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 900px;
+        }
+        
+        .contact-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 18px 25px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--text-main);
+            font-weight: 500;
+            font-size: 1.05rem;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .contact-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .contact-btn:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        .contact-btn:hover::before { left: 100%; }
+        
+        .contact-btn i { font-size: 1.4rem; transition: var(--transition); }
+        .contact-btn:hover i { transform: scale(1.1); }
+        
+        .contact-btn[data-platform="whatsapp"]:hover { 
+            border-color: #25D366; 
+            box-shadow: 0 10px 30px rgba(37, 211, 102, 0.3);
+        }
+        .contact-btn[data-platform="instagram"]:hover { 
+            border-color: #E1306C; 
+            box-shadow: 0 10px 30px rgba(225, 48, 108, 0.3);
+        }        .contact-btn[data-platform="github"]:hover { 
+            border-color: #ffffff; 
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.2);
+        }
+        .contact-btn[data-platform="email"]:hover { 
+            border-color: var(--primary); 
+            box-shadow: 0 10px 30px rgba(0, 255, 255, 0.3);
+        }
+
+        /* ===== SUPPORT SECTION ===== */
+        .support-card {
+            background: linear-gradient(135deg, rgba(255, 0, 85, 0.1), rgba(0, 255, 255, 0.05));
+            border: 1px solid var(--secondary);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            text-align: center;
+        }
+        
+        .support-icon {
+            width: 70px; height: 70px;
+            margin: 0 auto 20px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255, 0, 85, 0.2);
+            border-radius: 50%;
+            font-size: 1.8rem;
+            color: var(--secondary);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 0, 85, 0.4); }
+            50% { box-shadow: 0 0 0 20px rgba(255, 0, 85, 0); }
+        }
+        
+        .support-title {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: var(--text-main);
+        }
+        
+        .support-desc {
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            line-height: 1.7;
+        }
+        
+        .support-btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, var(--secondary), #ff3366);
+            color: white;            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: var(--transition);
+            box-shadow: 0 5px 20px rgba(255, 0, 85, 0.4);
+        }
+        .support-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(255, 0, 85, 0.6);
+        }
+        .support-btn:active { transform: translateY(-1px); }
+
+        /* ===== FOOTER ===== */
+        footer {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+            background: rgba(5, 5, 5, 0.8);
+        }
+        
+        footer a { color: var(--primary); transition: var(--transition); }
+        footer a:hover { color: var(--text-main); }
+        
+        .footer-domain {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            margin-top: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+        }
+
+        /* ===== UTILITIES ===== */
+        .text-gradient {
+            background: linear-gradient(135deg, var(--text-main), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .divider {
+            width: 60px; height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            margin: 20px auto;
+            border-radius: 2px;        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .section-title { font-size: 2rem; }
+            .about-card { padding: 35px 25px; }
+            .about-name { font-size: 1.7rem; }
+            .stat-value { font-size: 2rem; }
+            .slider-controls { gap: 15px; padding: 12px 20px; }
+            .slider-btn { width: 40px; height: 40px; }
+        }
+
+        @media (max-width: 480px) {
+            section { padding: 60px 15px; }
+            .about-card { padding: 30px 20px; }
+            .skill-card { padding: 20px 15px; }
+            .skill-icon { width: 50px; height: 50px; font-size: 1.5rem; }
+            .contact-btn { padding: 15px 20px; font-size: 0.95rem; }
+        }
+
+        /* ===== LOADING STATE ===== */
+        .loading-skeleton {
+            background: linear-gradient(90deg, var(--bg-card) 25%, rgba(255,255,255,0.05) 50%, var(--bg-card) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 8px;
+        }
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Background Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- ===== ABOUT SECTION ===== -->
+    <section id="about">
+        <div class="about-card reveal">
+            <div class="avatar-wrapper">
+                <img src="" alt="Profile" class="avatar-img" id="avatar-img">
+                <div class="avatar-scan"></div>
+            </div>
+            <h1 class="about-name" id="name-display">KEVIN CP</h1>
+            <p class="about-role" id="role-display">Fullstack Developer</p>
+            <p class="about-desc" id="desc-display">Loading description...</p>
+            <div style="margin-top: 20px; color: var(--primary); font-size: 1.5rem;">
+                <i class="fas fa-arrow-down" style="animation: bounce 2s infinite;"></i>            </div>
+        </div>
+    </section>
+
+    <!-- ===== SKILLS SECTION ===== -->
+    <section id="skills">
+        <div class="section-header reveal">
+            <h2 class="section-title">Technical Arsenal</h2>
+            <p class="section-subtitle">5 skills per slide • Swipe or use controls to navigate</p>
+            <div class="divider"></div>
+        </div>
+        
+        <div class="skills-wrapper reveal">
+            <div class="skills-container" id="skills-container">
+                <!-- Skills injected by JS -->
+            </div>
+            
+            <!-- Slider Controls (injected by JS) -->
+        </div>
+    </section>
+
+    <!-- ===== STATISTICS SECTION ===== -->
+    <section id="stats">
+        <div class="section-header reveal">
+            <h2 class="section-title">Live Statistics</h2>
+            <p class="section-subtitle">Real-time visitor analytics for <strong>nelson.com/id/net</strong></p>
+            <div class="divider"></div>
+        </div>
+        
+        <div class="stats-grid reveal">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-label">Total Visits</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-unique">0</div>
+                <div class="stat-label">Unique Visitors</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-today">0</div>
+                <div class="stat-label">Today</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-week">0</div>
+                <div class="stat-label">This Week</div>
+            </div>
+        </div>
+        
+        <div class="stats-details reveal">
+            <div class="detail-card">                <h4 class="detail-title"><i class="fas fa-device-alt"></i> Device Distribution</h4>
+                <div id="device-chart">
+                    <!-- Device chart injected by JS -->
+                </div>
+            </div>
+            
+            <div class="detail-card">
+                <h4 class="detail-title"><i class="fas fa-external-link-alt"></i> Top Referrers</h4>
+                <div id="referrer-list">
+                    <!-- Referrers injected by JS -->
+                </div>
+            </div>
+        </div>
+        
+        <p class="stat-footer reveal">
+            Last updated: <strong id="stat-last-update">--:--:--</strong> • 
+            Auto-refresh every 30s
+        </p>
+    </section>
+
+    <!-- ===== CONTACT SECTION ===== -->
+    <section id="contact">
+        <div class="section-header reveal">
+            <h2 class="section-title">Establish Connection</h2>
+            <p class="section-subtitle">Let's build something amazing together</p>
+            <div class="divider"></div>
+        </div>
+        
+        <div class="contact-grid reveal">
+            <a href="#" id="link-whatsapp" class="contact-btn" data-platform="whatsapp" target="_blank">
+                <i class="fa-brands fa-whatsapp"></i>
+                <span>WhatsApp</span>
+            </a>
+            <a href="#" id="link-instagram" class="contact-btn" data-platform="instagram" target="_blank">
+                <i class="fa-brands fa-instagram"></i>
+                <span>Instagram</span>
+            </a>
+            <a href="#" id="link-github" class="contact-btn" data-platform="github" target="_blank">
+                <i class="fa-brands fa-github"></i>
+                <span>GitHub</span>
+            </a>
+            <a href="#" id="link-email" class="contact-btn" data-platform="email">
+                <i class="fa-solid fa-envelope"></i>
+                <span>Email</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- ===== SUPPORT SECTION ===== -->
+    <section id="support">        <div class="support-card reveal">
+            <div class="support-icon">
+                <i class="fas fa-heart"></i>
+            </div>
+            <h3 class="support-title">Support This Project</h3>
+            <p class="support-desc">
+                Maintaining high-performance servers and cutting-edge 3D experiences requires resources. 
+                Your support helps keep this portfolio online and evolving.
+            </p>
+            <button class="support-btn" onclick="alert('🎉 Thank you for supporting KEVIN CP!\n\nIn production, this would connect to a payment gateway.')">
+                <i class="fas fa-rocket"></i> DONATE NOW
+            </button>
+        </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer>
+        <p>&copy; <span id="year"></span> <strong>KEVIN CP</strong>. All Rights Reserved.</p>
+        <p>Built with <i class="fas fa-heart" style="color: var(--secondary);"></i> using Three.js & Pure JavaScript</p>
+        <div class="footer-domain">
+            <i class="fas fa-globe"></i>
+            <span>nelson.com/id/net</span>
+        </div>
+    </footer>
+
+    <!-- ===== JAVASCRIPT MODULES ===== -->
+    <!-- Load in order: config -> modules -> main -->
+    <script src="js/background3d.js"></script>
+    <script src="js/slider.js"></script>
+    <script src="js/stats.js"></script>
+    <script src="js/main.js"></script>
+    
+    <!-- Fallback for direct script usage -->
+    <script>
+        // Set current year
+        document.getElementById('year').textContent = new Date().getFullYear();
+        
+        // CSS animation keyframes
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes bounce {
+                0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+                40% { transform: translateY(-20px); }
+                60% { transform: translateY(-10px); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
